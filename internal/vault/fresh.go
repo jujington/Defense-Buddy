@@ -2,7 +2,6 @@ package vault
 
 import (
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -73,57 +72,11 @@ func (v *Vault) writeFresh() {
 // Generation is how many times this vault has been saved.
 func (v *Vault) Generation() uint64 { return v.gen }
 
-// lockFile takes an exclusive lock for a save (a lock file created with
-// O_EXCL). A lock older than 30 s is a crashed save's and is taken over: a
-// save takes milliseconds.
-func lockFile(p string) (func(), error) {
-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
-		return nil, err
-	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			fmt.Fprint(f, os.Getpid())
-			f.Close()
-			return func() { os.Remove(p) }, nil
-		}
-		if !errors.Is(err, os.ErrExist) {
-			return nil, fmt.Errorf("can't lock the vault for saving: %w", err)
-		}
-		if fi, serr := os.Stat(p); serr == nil && time.Since(fi.ModTime()) > 30*time.Second {
-			takeOverStale(p)
-			continue
-		}
-		if time.Now().After(deadline) {
-			return nil, errors.New("another ABA window is saving the vault: try again")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-// takeOverStale removes a crashed save's lock without racing another
-// process doing the same: the lock is renamed aside (only one rename can
-// win), and if what was renamed turns out to be fresh (someone else's new
-// lock), it's put back with a link, which never overwrites.
-func takeOverStale(p string) {
-	b := make([]byte, 6)
-	rand.Read(b)
-	aside := p + ".stale-" + hex.EncodeToString(b)
-	if os.Rename(p, aside) != nil {
-		return
-	}
-	if fi, err := os.Stat(aside); err == nil && time.Since(fi.ModTime()) < 30*time.Second {
-		os.Link(aside, p)
-	}
-	os.Remove(aside)
-}
-
 // ErrCurrentUnreadable: restore-backup found the current vault doesn't open.
 var ErrCurrentUnreadable = errors.New("the current vault doesn't open with this password (it's damaged, or uses a different master password)")
 
 // LockFile takes the same kind of lock for other files (the companion's
-// settings): exclusive across processes, crash-safe.
+// settings): exclusive across processes, released if the process dies.
 func LockFile(p string) (func(), error) { return lockFile(p) }
 
 // RestoreBackup puts vault.aba.bak back, deliberately: it must open with the

@@ -120,21 +120,32 @@ func (t *Trap) Start() error {
 	host := t.Addr.String()
 
 	dnsPort := strconv.Itoa(t.DNSPort)
-	if pc, err := net.ListenPacket("udp4", net.JoinHostPort(host, dnsPort)); err != nil {
-		t.fail("DNS (udp " + dnsPort + "): " + err.Error())
-	} else {
+	// DNS over UDP, and the same port over TCP, which a resolver falls back
+	// to. With a port picked by the system (DNSPort 0), the TCP side of the
+	// port it picked can already be taken by something else: pick again.
+	for try := 0; ; try++ {
+		pc, err := net.ListenPacket("udp4", net.JoinHostPort(host, dnsPort))
+		if err != nil {
+			t.fail("DNS (udp " + dnsPort + "): " + err.Error())
+			break
+		}
 		at := pc.LocalAddr().String()
+		_, p, _ := net.SplitHostPort(at)
+		l, lerr := net.Listen("tcp4", net.JoinHostPort(host, p))
+		if lerr != nil && t.DNSPort == 0 && try < 20 {
+			pc.Close()
+			continue
+		}
 		t.keep(pc)
 		go t.dnsUDP(pc)
-		// The same port over TCP, which a resolver falls back to.
-		_, p, _ := net.SplitHostPort(at)
-		if l, err := net.Listen("tcp4", net.JoinHostPort(host, p)); err == nil {
+		if lerr == nil {
 			t.keep(l)
 			go t.accept(l, sem, t.dnsTCP)
 		}
 		t.mu.Lock()
 		t.dnsAt = at
 		t.mu.Unlock()
+		break
 	}
 	for _, port := range t.Ports {
 		l, err := net.Listen("tcp4", net.JoinHostPort(host, strconv.Itoa(port)))

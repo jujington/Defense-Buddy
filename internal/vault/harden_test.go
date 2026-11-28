@@ -264,14 +264,13 @@ func TestPartialOfferNotDeleted(t *testing.T) {
 	}
 }
 
-// Two processes finding the same crashed lock: only one may take it.
-func TestStaleLockTakenOnce(t *testing.T) {
+// The lock is exclusive: never two holders, even when a crashed save left
+// its lock file behind.
+func TestLockIsExclusive(t *testing.T) {
 	p := t.TempDir() + "/x.lock"
-	os.WriteFile(p, []byte("1"), 0o600)
-	old := time.Now().Add(-time.Minute)
-	os.Chtimes(p, old, old)
+	os.WriteFile(p, []byte("left by a crash"), 0o600)
 	var mu sync.Mutex
-	holders, maxHolders := 0, 0
+	holders, maxHolders, got := 0, 0, 0
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
@@ -283,6 +282,7 @@ func TestStaleLockTakenOnce(t *testing.T) {
 			}
 			mu.Lock()
 			holders++
+			got++
 			maxHolders = max(maxHolders, holders)
 			mu.Unlock()
 			time.Sleep(20 * time.Millisecond)
@@ -293,8 +293,24 @@ func TestStaleLockTakenOnce(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if maxHolders != 1 {
-		t.Fatalf("%d held the lock at once", maxHolders)
+	if maxHolders != 1 || got != 8 {
+		t.Fatalf("%d held the lock at once; %d of 8 got it", maxHolders, got)
+	}
+}
+
+// A held lock makes a save wait, then refuse; it never saves anyway.
+func TestHeldLockRefusesAfterWaiting(t *testing.T) {
+	v, p := newVault(t)
+	unlock, err := lockFile(p + ".lock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	lockWait = 300 * time.Millisecond
+	defer func() { lockWait = 10 * time.Second }()
+	v.Add(Entry{URL: "https://a.example", Password: "pw-1234567890"})
+	if err := v.Save(); err == nil || !strings.Contains(err.Error(), "another ABA window") {
+		t.Fatalf("saved while another held the lock: %v", err)
 	}
 }
 

@@ -4,9 +4,27 @@ Two reviews of `internal/vault`, `internal/companion`, the vault commands and
 the browser extension, both on 27 November 2026: what was checked, what was
 wrong, what changed, and what the design can't protect against.
 
-**Nothing here has been run on Windows yet.** Every Windows-specific claim
-below is from reading the code and Microsoft's documentation; the tests that
-would confirm it are in `scripts/eval/run-windows.ps1` and haven't run.
+**What has run on Windows:** the Go unit tests, on GitHub's Windows Server
+runner (CI), from 28 November 2026. That covers the vault's encryption,
+tampering, rollback, backups, imports, locks and concurrent saves, and the
+companion's pairing, signatures and replay protection, on NTFS. **Not yet run
+on Windows:** `scripts/eval/run-windows.ps1` (the installed `aba.exe`, the real
+clipboard and clipboard history, browser registration, real browsers), which
+needs a Windows 11 machine with a desktop.
+
+## Found by GitHub's CI (28 November 2026)
+
+The first CI run on Windows, macOS and Linux found three bugs none of the
+Linux runs here could:
+
+| Bug | Where | Fix |
+|---|---|---|
+| The vault's stale-lock takeover (R11's first fix) let two processes hold the lock at once | Linux runner | OS file locking (see R11) |
+| Quarantine refused **every** file: macOS's temp folder is behind the system link `/var` → `/private/var`, and Windows' behind a short name (`RUNNER~1`); the anti-junction check (Phase A) took both for an attack | macOS and Windows runners | Windows: short names expanded before comparing (junctions still refused). macOS/Linux: only root's own links directly under `/`, in a `/` nobody else can write, are followed; any other link is still refused. `TestSystemLinksFollowedPlantedOnesRefused` |
+| The Pidgin decoy (round 1) put generated passwords into XML unescaped: about 1 file in 9 had a bare `&` and wasn't valid XML, which a stealer could notice | Windows runner (random) | Escaped. `TestPidginAccountsAlwaysValidXML` (500 files) |
+
+Also fixed: the miner trap's DNS test failed now and then (2 runs in 4 here)
+when the TCP side of a randomly chosen port was taken; it now picks again.
 
 ## Design
 
@@ -14,7 +32,7 @@ would confirm it are in `scripts/eval/run-windows.ps1` and haven't run.
 |---|---|
 | Key | Argon2id from the master password: 64 MiB, 3 passes, 4 lanes, 16-byte random salt. A vault asking for less than 19 MiB or 2 passes (OWASP's floor), more than 4 GiB or 64 passes, or a short salt is refused. |
 | Encryption | AES-256-GCM, a fresh 12-byte nonce per save. The header (format, generation, KDF settings, the plaintext summary, the inbox public key) is the additional authenticated data: changing any of it makes the vault fail to open. |
-| Saves | Locked (`vault.aba.lock`, created exclusively; a lock older than 30 s is a crashed save's and is taken over). Written to `vault.aba.new`, fsynced, then the old file is kept as `vault.aba.bak` and the new one renamed into place. |
+| Saves | Locked with the operating system's own file lock on `vault.aba.lock` (flock on Linux and macOS, LockFileEx on Windows): never two holders, and released automatically if a process dies, so there's no stale lock to judge. Written to `vault.aba.new`, fsynced, then the old file is kept as `vault.aba.bak` and the new one renamed into place. |
 | Two windows at once | Each save checks that the file on disk is still the generation it opened; if not it refuses (`ErrConflict`) and saves nothing, so one window can't silently erase what another saved, such as a new password a site may already have. |
 | Rollback | Every save increments a generation inside the authenticated header, and records the highest one seen in a separate file (`%LOCALAPPDATA%\A Better Antivirus\vault-<id>.fresh`) under an HMAC keyed from the vault key. Opening a vault older than that is refused. |
 | Backup | `vault.aba.bak` is the previous vault file: same encryption, same integrity. It is never loaded by itself. `aba vault restore-backup` opens it with the master password (so a tampered one fails), shows what's in both, asks, keeps the current vault as `vault.aba.replaced-<time>`, and saves the backup's contents as a new generation. `aba vault accept-older` does the same for an older vault you put back yourself. |
@@ -61,7 +79,7 @@ fix was shown to work; nothing in this table was verified on Windows.
 | R8 | Large imports were quadratic: each login was compared with every other, re-parsing addresses (~1.25 billion parses for 50,000). A 50,001-row test didn't finish in 5 minutes. | Medium (denial of service) | An index. | 50,000 logins imported, saved and reopened in 0.66 s (`TestLargestImport`) |
 | R9 | `restore-backup` refused when the current vault didn't open: exactly when a backup is needed. | Medium (recovery) | Allowed after a second confirmation; the unreadable file is kept byte for byte. (A damaged vault and one under a different master password look the same, hence the confirmation.) | `TestRestoreOverDamagedVault`; CLI end to end |
 | R10 | Import errors said "what was read is kept"; in fact nothing was saved. | Low | Says "nothing was imported". | `TestOversizedImportImportsNothing` |
-| R11 | Two processes finding the same crashed lock could both delete it and both go on to save. | Low | Taken over by renaming it aside (only one rename wins); a fresh lock renamed by mistake is linked back, never overwriting. | `TestStaleLockTakenOnce` (8 at once) |
+| R11 | Two processes finding the same crashed lock could both delete it and both go on to save. | **Medium** (could lose a save) | First fix (rename the lock aside) was **still racy: GitHub's Linux runner caught two holders at once**. Replaced by the operating system's own file locking, which has no stale locks at all. | `TestLockIsExclusive`, `TestHeldLockRefusesAfterWaiting`; GitHub CI on Linux, macOS, Windows |
 | R12 | A page could time a click on the spot where the banner is about to appear. | Low | Banner ignores clicks in its first 600 ms. | In Chrome: previous build failed this test; this one passes |
 | R13 | **Windows**: the clipboard was opened with no owner window. Microsoft documents that EmptyClipboard then leaves it ownerless, after which SetClipboardData may fail. | Low (worked in practice elsewhere) | A hidden message-only window owns it, on a locked OS thread. | Compiles and vets for Windows x64/ARM64. **Not run.** |
 | R14 | Imported logins were labelled "from manual". | Low | "from import". | CLI |

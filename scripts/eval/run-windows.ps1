@@ -253,16 +253,19 @@ if ($Part -in 'all', 'vault') {
         $errs = @(1..6 | ForEach-Object { (Get-Content "$vt\files\par$_.err" -Raw -ErrorAction SilentlyContinue) } | Where-Object { $_ } | ForEach-Object { $_.Trim() })
         Record 'vault: 6 instances adding at once lose nothing (each either saved or said so)' ($after - $before -eq $okN -and $okN -ge 1) ([ordered]@{ succeeded = $okN; added = ($after - $before); refusals = $errs })
 
-        # Locks: a fresh one blocks a save (then it gives up and says so); a stale one is taken over.
+        # Locks: held by another program, a save waits then refuses; the lock
+        # file a crashed save leaves behind doesn't block anything (the lock is
+        # the operating system's, released when a process dies).
         $lock = "$vf.lock"
-        Set-Content $lock '99999'
+        $holder = [IO.File]::Open($lock, 'OpenOrCreate', 'ReadWrite', 'None')
         $t0 = Get-Date
         $r = Invoke-Aba @('vault', 'add', '--url', 'https://locked.example', '--user', 'l', '--generate') @($m)
         $secs = ((Get-Date) - $t0).TotalSeconds
-        Record 'vault: a save waits for a lock held by another window, then refuses' ($r.Code -ne 0 -and $r.Text -match 'saving the vault') ([ordered]@{ seconds = [math]::Round($secs, 1); output = (Last $r.Text 1) })
-        (Get-Item $lock).LastWriteTime = (Get-Date).AddMinutes(-2)
+        $holder.Close()
+        Record 'vault: a save waits for a lock held by another program, then refuses' ($r.Code -ne 0 -and $r.Text -match 'saving the vault') ([ordered]@{ seconds = [math]::Round($secs, 1); output = (Last $r.Text 1) })
+        Set-Content $lock '99999'
         $r = Invoke-Aba @('vault', 'add', '--url', 'https://stale.example', '--user', 's', '--generate') @($m)
-        Record "vault: a crashed save's stale lock is taken over" ($r.Code -eq 0 -and -not (Test-Path $lock)) ([ordered]@{ output = (Last $r.Text 1) })
+        Record "vault: a crashed save's leftover lock file doesn't block saving" ($r.Code -eq 0) ([ordered]@{ output = (Last $r.Text 1) })
 
         # Interrupted write: a half-written vault.aba.new left by a crash.
         Set-Content "$vf.new" '{"format":"aba-vault-1","gener'

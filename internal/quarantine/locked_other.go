@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 )
 
@@ -36,7 +37,7 @@ func openLocked(path string) (*locked, error) {
 		f.Close()
 		return nil, ErrRedirected
 	}
-	if real, err := filepath.EvalSymlinks(abs); err != nil || !samePath(real, abs) {
+	if real, err := filepath.EvalSymlinks(abs); err != nil || !samePath(real, systemResolved(abs)) {
 		f.Close()
 		return nil, ErrRedirected
 	}
@@ -64,10 +65,59 @@ func checkCreated(f *os.File, want string) error {
 	if err != nil {
 		return err
 	}
-	if !samePath(real, want) {
+	if !samePath(real, systemResolved(want)) {
 		return ErrRedirected
 	}
 	return nil
+}
+
+// systemRoot is where system links live (tests point it elsewhere).
+var systemRoot = "/"
+
+// systemResolved follows only the links the system itself put there: a link
+// directly under /, owned by root, in a root-owned / nobody else can write
+// to (macOS's /var → /private/var, /tmp → /private/tmp, /etc). Those can't have been
+// planted by the malware ABA is dealing with. Any other link is left as it
+// is, so a path through it doesn't match its real location and is refused.
+func systemResolved(p string) string { return resolveSystem(filepath.Clean(p), 0) }
+
+func resolveSystem(p string, depth int) string {
+	if depth > 40 {
+		return p
+	}
+	parts := strings.Split(strings.TrimPrefix(p, "/"), "/")
+	cur := "/"
+	for i := 0; i < len(parts); i++ {
+		next := filepath.Join(cur, parts[i])
+		fi, err := os.Lstat(next)
+		if err != nil || fi.Mode()&os.ModeSymlink == 0 {
+			cur = next
+			continue
+		}
+		if cur != systemRoot || !rootOwned(fi) || !rootOnlyDir(cur) {
+			return p
+		}
+		target, err := os.Readlink(next)
+		if err != nil {
+			return p
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(cur, target)
+		}
+		rest := filepath.Join(append([]string{target}, parts[i+1:]...)...)
+		return resolveSystem(filepath.Clean(rest), depth+1)
+	}
+	return cur
+}
+
+func rootOwned(fi os.FileInfo) bool {
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	return ok && st.Uid == 0
+}
+
+func rootOnlyDir(dir string) bool {
+	fi, err := os.Stat(dir)
+	return err == nil && rootOwned(fi) && fi.Mode().Perm()&0o022 == 0
 }
 
 func discardCreated(f *os.File, path string) {
