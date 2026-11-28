@@ -25,6 +25,10 @@
   can't target your Google or GitHub login; replays are refused after approval too; pairing tries can't be lost to
   parallel hosts; large imports are no longer quadratic (50,000 logins in under a second); `restore-backup` works when
   the current vault is damaged; Windows saves retry a rename blocked by a scanner; the clipboard has an owner window.
+- **Fixed (found by the first CI run on Windows, macOS and Linux):** the quarantine refused every file on macOS and
+  Windows (system links and short folder names taken for attacks) and could leave an empty file behind a junction on
+  Windows; the vault lock could be held twice; the Pidgin decoy was sometimes invalid XML; plain-http phone alerts to a
+  home-network ntfy were refused; the miner trap's test port could collide.
 - **Browser companion** for Chrome, Edge and Firefox (`extension/`, `docs/EXTENSION.md`): offers to save a login when
   you submit a sign-up or change-password form; off until you turn it on; sends nothing unless you click Save; offers
   wait encrypted in the vault's inbox until `aba vault inbox`. Paired with a one-time code; every message signed.

@@ -4,8 +4,11 @@ Two reviews of `internal/vault`, `internal/companion`, the vault commands and
 the browser extension, both on 27 November 2026: what was checked, what was
 wrong, what changed, and what the design can't protect against.
 
-**What has run on Windows:** the Go unit tests, on GitHub's Windows Server
-runner (CI), from 28 November 2026. That covers the vault's encryption,
+**What has run on Windows:** every Go test, ABA's administrator integration
+tests and its end-to-end run, on GitHub's Windows runner (Windows Server
+2025, image windows-2025-vs2026 20261111.635), all passing from 28 November
+2026 (pull request #5); plus install and uninstall with ABA-Setup.exe on x64
+and Arm64. That covers the vault's encryption,
 tampering, rollback, backups, imports, locks and concurrent saves, and the
 companion's pairing, signatures and replay protection, on NTFS. **Not yet run
 on Windows:** `scripts/eval/run-windows.ps1` (the installed `aba.exe`, the real
@@ -25,6 +28,17 @@ Linux runs here could:
 
 Also fixed: the miner trap's DNS test failed now and then (2 runs in 4 here)
 when the TCP side of a randomly chosen port was taken; it now picks again.
+
+The second CI run found two more, once the first ones stopped hiding them:
+
+| Bug | Where | Fix |
+|---|---|---|
+| A restore refused because of a junction still left an **empty file** wherever the junction pointed: the file was created without the right to delete it through its handle, so the clean-up silently failed | Windows runner | Created with that right (`createNew`). `TestRestoreRefusesARedirectedFolder` now passes on Windows |
+| Phone alerts over plain http were refused to anything but this computer (round 1's rule), which broke the end-to-end test's phone at 10.203.0.2 and anyone's self-hosted ntfy on their home network | Linux end-to-end | Plain http is allowed to this computer and private network addresses (10/8, 172.16/12, 192.168/16, fc00::/7, link-local), still refused across the internet |
+
+And the installer jobs built `v0.0.0`, because this repository has no version
+tags yet: a tag-less checkout is now tagged locally in those jobs (nothing is
+pushed).
 
 ## Design
 

@@ -7,7 +7,19 @@ that column says so separately.
 
 Last updated: 27 November 2026 (late night): final pre-Windows security review and fixes; Windows runner rewritten. **Windows validation still not run.**
 
-## Windows validation gate: NOT PASSED (not yet run)
+## Windows validation gate: PARTLY RUN
+
+**On GitHub's Windows runner (Windows Server 2025, 28 November 2026): passing.**
+Every Go test (including the vault, companion, quarantine and decoy tests on
+NTFS), the administrator integration tests, the full end-to-end run, and
+install/uninstall with ABA-Setup.exe on x64 and Arm64. macOS and Linux CI pass
+too. Getting there took fixing 6 bugs the runners found (see
+`VAULT-SECURITY.md`, "Found by GitHub's CI").
+
+**Still not run:** `scripts/eval/run-windows.ps1` on **Windows 11** with a
+desktop (real clipboard and Win+V history, browser registration, the
+extension in Chrome, Edge and Firefox, false-positive scans). A server runner
+without a signed-in desktop can't do those. Phase B waits for it.
 
 ### Final validation request (27 November 2026, late night): what was and wasn't possible
 
