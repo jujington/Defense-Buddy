@@ -100,6 +100,22 @@ func longPath(p string) string {
 	return windows.UTF16ToString(buf[:n])
 }
 
+// createNew creates a file that must not exist yet, with the right to
+// delete it through its handle (discardCreated needs that: os.OpenFile
+// doesn't ask for it, and the delete would silently fail, leaving an empty
+// file wherever a junction pointed).
+func createNew(path string, _ os.FileMode) (*os.File, error) {
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, err
+	}
+	h, err := windows.CreateFile(p, windows.GENERIC_WRITE|windows.DELETE, 0, nil, windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		return nil, &os.PathError{Op: "create", Path: path, Err: err}
+	}
+	return os.NewFile(uintptr(h), path), nil
+}
+
 // discardCreated deletes a file ABA just created, through its handle.
 func discardCreated(f *os.File, _ string) {
 	del := struct{ DeleteFile uint8 }{1}

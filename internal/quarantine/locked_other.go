@@ -120,6 +120,11 @@ func rootOnlyDir(dir string) bool {
 	return err == nil && rootOwned(fi) && fi.Mode().Perm()&0o022 == 0
 }
 
+// createNew creates a file that must not exist yet.
+func createNew(path string, mode os.FileMode) (*os.File, error) {
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+}
+
 func discardCreated(f *os.File, path string) {
 	f.Close()
 	os.Remove(path)

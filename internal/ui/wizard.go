@@ -605,7 +605,8 @@ func validURL(s string) error {
 		return errors.New("enter a full URL starting with https://")
 	}
 	// Alerts carry tokens and file paths, so plain http is only accepted to
-	// this computer (the same rule notify.SecureURL enforces when sending).
+	// this computer or a private network address (the same rule
+	// notify.SecureURL enforces when sending).
 	if u.Scheme == "https" {
 		return nil
 	}
@@ -617,7 +618,7 @@ func validURL(s string) error {
 
 func isLoopbackIP(h string) bool {
 	ip := net.ParseIP(h)
-	return ip != nil && ip.IsLoopback()
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
 func validEmail(s string) error {

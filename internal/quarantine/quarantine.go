@@ -224,7 +224,7 @@ func (s Store) Restore(id, to string, force bool) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return "", err
 	}
-	f, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, os.FileMode(it.Mode)|0o600)
+	f, err := createNew(dest, os.FileMode(it.Mode)|0o600)
 	if err != nil {
 		return "", err
 	}

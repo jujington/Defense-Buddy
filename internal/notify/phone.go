@@ -186,20 +186,24 @@ func SecureURL(raw string) error {
 	case "https":
 		return nil
 	case "http":
-		if isLoopback(u.Hostname()) {
+		// Plain http only stays on this computer or your own network (a
+		// self-hosted ntfy at 192.168.x.x, say): never across the internet.
+		if isLocalNetwork(u.Hostname()) {
 			return nil
 		}
-		return fmt.Errorf("refusing to send alerts over plain http to %s: use https", u.Host)
+		return fmt.Errorf("refusing to send alerts over plain http to %s: use https (plain http is allowed only to this computer or a private network address)", u.Host)
 	}
 	return fmt.Errorf("unsupported URL scheme %q", u.Scheme)
 }
 
-func isLoopback(host string) bool {
+// isLocalNetwork: this computer, or a private or link-local address (by IP:
+// a name could resolve anywhere).
+func isLocalNetwork(host string) bool {
 	if strings.EqualFold(host, "localhost") {
 		return true
 	}
 	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
 // headerSafe drops CR and LF so a value can't end its email header line and
