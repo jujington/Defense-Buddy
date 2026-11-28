@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A Better Antivirus</title>
+<style>
+  body { font: 13px/1.45 system-ui, sans-serif; background: #111827; color: #f9fafb; width: 320px; margin: 0; padding: 14px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 6px 0; color: #d1d5db; }
+  .ok { color: #22c55e; } .bad { color: #f87171; } .dim { color: #9ca3af; }
+  input { font: inherit; width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #374151; background: #1f2937; color: #f9fafb; text-transform: uppercase; }
+  button { font: inherit; border: 0; border-radius: 6px; padding: 6px 10px; margin: 6px 6px 0 0; cursor: pointer; background: #374151; color: #f9fafb; }
+  button.go { background: #22c55e; color: #052e16; font-weight: 600; }
+  section { border-top: 1px solid #374151; margin-top: 10px; padding-top: 8px; }
+  [hidden] { display: none; }
+</style>
+<h1>A Better Antivirus</h1>
+<p id="host" class="dim">Checking ABA…</p>
+<section id="pair" hidden>
+  <p>Run <b>aba vault extension pair</b> and type the code it shows:</p>
+  <input id="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="20" />
+  <button id="pairgo" class="go">Pair</button>
+  <p id="pairmsg"></p>
+</section>
+<section id="on" hidden>
+  <p id="state"></p>
+  <p class="dim">When you submit a sign-up or change-password form, ABA asks on that page whether to save it. Sign-in forms, keystrokes and your saved browser passwords are never read.</p>
+  <button id="toggle" class="go"></button>
+  <button id="unpair">Unpair</button>
+  <p id="never" class="dim"></p>
+</section>
+<script src="popup.js"></script>

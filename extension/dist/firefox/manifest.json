@@ -1,0 +1,31 @@
+{
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "A Better Antivirus"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "companion@a-better-antivirus",
+      "strict_min_version": "128.0"
+    }
+  },
+  "description": "When you create an account or change a password, offers to save it to your A Better Antivirus vault. Nothing is sent unless you click Save.",
+  "manifest_version": 3,
+  "name": "A Better Antivirus companion",
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "scripting"
+  ],
+  "short_name": "ABA",
+  "version": "0.1.0"
+}

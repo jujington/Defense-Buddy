@@ -1,0 +1,86 @@
+{
+  "at": "2026-11-27T21:49:18.257488393Z",
+  "commands": {
+    "TP": 26,
+    "FN": 0,
+    "TN": 37,
+    "FP": 0,
+    "Misses": null,
+    "FalseAlarms": null,
+    "Weak": 3,
+    "ByCategory": {
+      "benign/admin": [
+        0,
+        13
+      ],
+      "benign/dev": [
+        0,
+        7
+      ],
+      "benign/service": [
+        0,
+        2
+      ],
+      "benign/startup": [
+        0,
+        11
+      ],
+      "benign/task": [
+        0,
+        4
+      ],
+      "malicious/clickfix": [
+        10,
+        10
+      ],
+      "malicious/encoded": [
+        2,
+        2
+      ],
+      "malicious/lolbin": [
+        3,
+        3
+      ],
+      "malicious/precursor": [
+        11,
+        11
+      ]
+    },
+    "PerCheck": 29494,
+    "Extra": null
+  },
+  "files": {
+    "TP": 9,
+    "FN": 0,
+    "TN": 8,
+    "FP": 0,
+    "Misses": null,
+    "FalseAlarms": null,
+    "Weak": 0,
+    "ByCategory": {
+      "benign/document": [
+        0,
+        2
+      ],
+      "benign/program": [
+        0,
+        1
+      ],
+      "benign/script": [
+        0,
+        5
+      ],
+      "malicious/disguise": [
+        3,
+        3
+      ],
+      "malicious/script": [
+        6,
+        6
+      ]
+    },
+    "PerCheck": 90588,
+    "Extra": null
+  },
+  "version": "dev"
+}

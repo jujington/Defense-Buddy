@@ -1,0 +1,25 @@
+{
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "A Better Antivirus"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "description": "When you create an account or change a password, offers to save it to your A Better Antivirus vault. Nothing is sent unless you click Save.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqdjrSnLBpKRqx5SSrSKUyYsI1jbeFmgcqAm/NcXJy4EjvQ/VMNyQTQsWjmQ46+hZ9SNb04teOF4tI86IUVYK9tJj2xbz0iIevVWZzP1R5cireDYZiANznrGCoINRB4Ngi3ri8G0GURqiDeGVUaoRJlzOwVzEVsJDQQHknsNM+3dzjocMmPeanOcZSwuWJd3mxMfGqzNTzo6gc9/cuPtlXFSptXHb8TdwQwjcZ9IG+akHKxx5gBuc4gfYwQqxp+3CplB4+FyoKYGSYbsy8vf+zgA0AKkfDDIELUXS9H6ayBJuUVpJ4Nz66oz4WXBWk3sSFY3b5TkD6oT8zIWalX1N8QIDAQAB",
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "A Better Antivirus companion",
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "scripting"
+  ],
+  "short_name": "ABA",
+  "version": "0.1.0"
+}
