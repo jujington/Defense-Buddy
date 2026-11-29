@@ -27,7 +27,7 @@ jobs:
       - name: Give a repository without tags a version
         shell: pwsh
         run: if (-not (git tag --list 'v*')) { git tag v0.11.0 }
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -124,7 +124,7 @@ jobs:
       - name: Give a repository without tags a version
         shell: pwsh
         run: if (-not (git tag --list 'v*')) { git tag v0.11.0 }
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Get the Inno Setup compiler
