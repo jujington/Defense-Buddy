@@ -58,3 +58,22 @@ func TestPidginAccountsParse(t *testing.T) {
 		t.Fatalf("accounts.xml: %+v", doc)
 	}
 }
+
+// Every generated accounts.xml parses, and keeps its password exactly,
+// whatever characters the fake password has (& in 1 of ~9 files before).
+func TestPidginAccountsAlwaysValidXML(t *testing.T) {
+	for i := 0; i < 500; i++ {
+		b := genPidginAccounts(NewGen())
+		var doc struct {
+			Accounts []struct {
+				Password string `xml:"password"`
+			} `xml:"account"`
+		}
+		if err := xml.Unmarshal(b, &doc); err != nil {
+			t.Fatalf("%v\n%s", err, b)
+		}
+		if len(doc.Accounts) != 2 || doc.Accounts[0].Password == "" {
+			t.Fatalf("%s", b)
+		}
+	}
+}

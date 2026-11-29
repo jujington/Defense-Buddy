@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/xml"
 	"fmt"
 	"math/big"
 	"strings"
@@ -374,9 +375,17 @@ func genPidginAccounts(g *Gen) []byte {
 	var sb strings.Builder
 	sb.WriteString("<?xml version='1.0' encoding='UTF-8' ?>\n\n<account version='1.0'>\n")
 	for _, a := range as {
+		// Escaped: a password with & or < in it must still be valid XML (a
+		// file Pidgin couldn't read would give the decoy away).
 		fmt.Fprintf(&sb, "\t<account>\n\t\t<protocol>%s</protocol>\n\t\t<name>%s</name>\n\t\t<password>%s</password>\n\t\t<alias>%s</alias>\n\t\t<settings>\n\t\t\t<setting name='use-global-buddyicon' type='bool'>1</setting>\n\t\t</settings>\n\t</account>\n",
-			a.proto, a.name, a.pw, a.alias)
+			xmlText(a.proto), xmlText(a.name), xmlText(a.pw), xmlText(a.alias))
 	}
 	sb.WriteString("</account>\n")
 	return []byte(sb.String())
+}
+
+func xmlText(s string) string {
+	var b strings.Builder
+	xml.EscapeText(&b, []byte(s))
+	return b.String()
 }

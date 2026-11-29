@@ -20,6 +20,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # GoReleaser takes the version from the latest tag
+      # GoReleaser takes the version from the latest v* tag. A repository with
+      # none yet (a new fork) would build v0.0.0, which the older-installer
+      # test can't tell from its v0.0.0 installer. Tag the checkout locally,
+      # in this job only: nothing is pushed, so no release is triggered.
+      - name: Give a repository without tags a version
+        shell: pwsh
+        run: if (-not (git tag --list 'v*')) { git tag v0.11.0 }
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -110,6 +117,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # GoReleaser takes the version from the latest v* tag. A repository with
+      # none yet (a new fork) would build v0.0.0, which the older-installer
+      # test can't tell from its v0.0.0 installer. Tag the checkout locally,
+      # in this job only: nothing is pushed, so no release is triggered.
+      - name: Give a repository without tags a version
+        shell: pwsh
+        run: if (-not (git tag --list 'v*')) { git tag v0.11.0 }
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod

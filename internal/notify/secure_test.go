@@ -9,8 +9,9 @@ import (
 )
 
 func TestSecureURL(t *testing.T) {
-	ok := []string{"https://ntfy.sh", "https://discord.com/api/webhooks/1/x", "http://127.0.0.1:8080", "http://localhost/x", "http://[::1]:9"}
-	bad := []string{"http://ntfy.example.com", "http://192.168.1.5", "ftp://ntfy.sh", "ntfy.sh", "", "https://"}
+	ok := []string{"https://ntfy.sh", "https://discord.com/api/webhooks/1/x", "http://127.0.0.1:8080", "http://localhost/x", "http://[::1]:9",
+		"http://192.168.1.5", "http://10.203.0.2:18724", "http://172.16.0.9", "http://[fd00::1]:80"} // your own network
+	bad := []string{"http://ntfy.example.com", "http://8.8.8.8", "http://ntfy.lan", "http://[2001:db8::1]", "ftp://ntfy.sh", "ntfy.sh", "", "https://"}
 	for _, u := range ok {
 		if err := SecureURL(u); err != nil {
 			t.Errorf("SecureURL(%q) = %v, want ok", u, err)
